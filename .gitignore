@@ -1,0 +1,13 @@
+node_modules/
+*.log
+.env*
+!.env.example
+.local/
+tmp/
+.vercel/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.key
+coverage/
