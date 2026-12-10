@@ -70,34 +70,117 @@ Seed juga dapat dijalankan dengan `node scripts/seed-demo.cjs`. Seed bersifat id
 
 ```mermaid
 flowchart LR
-    D[Dosen] --> K([Kelola kelas dan RPS])
-    D --> P([Setujui peserta dan isi nilai])
-    D --> A([Analisis refleksi dengan AI])
-    D --> T([Pilih tindak lanjut dan evaluasi])
-    D --> S([Atur penyedia AI dan aksesibilitas])
-    M[Mahasiswa] --> J([Ajukan bergabung kelas])
-    M --> R([Isi refleksi dan lihat nilai sendiri])
-    G[Google SSO] --> L([Login dan identifikasi peran])
-    D --> L
-    M --> L
-    AI[Penyedia AI] --> A
+    D["Aktor: Dosen"]
+    M["Aktor: Mahasiswa"]
+    G["Sistem eksternal: Google SSO"]
+    AI["Sistem eksternal: Gemini / OpenAI"]
+    subgraph SYSTEM["Sistem SiTAKAR"]
+        direction TB
+        L([Masuk dengan Google])
+        ID([Verifikasi identitas dan tentukan peran])
+        DEMO([Masuk sebagai akun demo])
+        K([Buat kelas dari RPS])
+        V([Tinjau dan verifikasi isian RPS])
+        F([Bantu isi RPS dengan AI])
+        J([Ajukan bergabung kelas])
+        P([Setujui peserta kelas])
+        N([Impor nilai mahasiswa])
+        R([Isi atau perbarui refleksi])
+        OWN([Lihat nilai dan refleksi sendiri])
+        NOTE([Isi catatan dosen])
+        S([Konfigurasi AI])
+        MODELS([Ambil daftar model akun])
+        TEST([Tes koneksi dan simpan konfigurasi])
+        ACCESS([Atur ukuran huruf])
+        A([Analisis pembelajaran])
+        CHECK([Validasi akses dan masukan analisis])
+        GENERATE([Minta analisis ke penyedia AI])
+        T([Susun rencana tindak lanjut])
+        CHOOSE([Pilih alternatif rekomendasi])
+        SAVE([Simpan rencana tindak lanjut])
+        EVAL([Evaluasi rencana pada pertemuan berikutnya])
+        HISTORY([Tinjau riwayat pembelajaran])
+        BACKUP([Ekspor atau pulihkan kelas])
+        L -. "«include»" .-> ID
+        K -. "«include»" .-> V
+        F -. "«extend»" .-> K
+        S -. "«include»" .-> MODELS
+        S -. "«include»" .-> TEST
+        A -. "«include»" .-> CHECK
+        A -. "«include»" .-> GENERATE
+        CHOOSE -. "«extend»" .-> T
+        T -. "«include»" .-> SAVE
+    end
+    D --- L
+    M --- L
+    G --- L
+    D --- DEMO
+    M --- DEMO
+    D --- K
+    D --- P
+    D --- N
+    D --- NOTE
+    D --- S
+    D --- ACCESS
+    M --- ACCESS
+    M --- J
+    M --- R
+    M --- OWN
+    D --- A
+    D --- T
+    D --- EVAL
+    D --- HISTORY
+    D --- BACKUP
+    AI --- MODELS
+    AI --- TEST
+    AI --- F
+    AI --- GENERATE
 ```
 
-## Diagram alur pembelajaran
+Diagram memakai notasi use case UML yang disajikan dengan Mermaid agar dapat dibaca di GitHub. Aktor berada di luar kotak sistem; oval di dalamnya merupakan layanan SiTAKAR. Garis biasa menyatakan hubungan aktor dengan use case, bukan urutan proses.
+
+- **«include»** mengarah dari use case utama ke perilaku yang wajib disertakan pada alur berhasil.
+- **«extend»** mengarah dari perilaku tambahan ke use case dasar. Bantuan AI pada pengisian RPS bersifat opsional ketika dosen memintanya dan koneksi AI aktif. Pemilihan alternatif rekomendasi juga opsional: dosen dapat menulis rencana sendiri.
+- Login dan konfigurasi AI adalah prasyarat fitur terkait, bukan langkah yang diulang pada setiap analisis. Evaluasi pada pertemuan berikutnya merupakan use case tersendiri, bukan ekstensi analisis sebelumnya.
+- Google SSO berlaku pada instalasi institusi yang dikonfigurasi. Demo Vercel memakai login demo dengan konfigurasi AI dosen bersama.
+
+## Diagram alur pembelajaran dan aktivasi AI
 
 ```mermaid
-flowchart LR
-    A[RPS terverifikasi] --> B[Kelas dan jadwal pertemuan]
-    B --> C[Nilai dan refleksi mahasiswa]
-    B --> D[Catatan dosen]
-    C --> E[Analisis AI]
-    D --> E
-    E --> F[Dosen meninjau rekomendasi]
-    F --> G[Simpan rencana tindak lanjut]
-    G --> H[Terapkan pada pertemuan berikutnya]
-    H --> I[Catat evaluasi pelaksanaan]
-    I --> C
+flowchart TD
+    START([Mulai]) --> LOGIN[Masuk sebagai dosen]
+    LOGIN --> CLASS[Kelas dan RPS tersedia serta terverifikasi]
+    CLASS --> INPUT[Siapkan nilai, refleksi mahasiswa, dan catatan dosen]
+    INPUT --> READY{Konfigurasi AI aktif tersimpan?}
+    READY -- Ya --> ANALYZE[Jalankan analisis AI]
+    READY -- Tidak --> PROVIDER
+    subgraph ACTIVATE["Aktivasi AI — konfigurasi awal atau penggantian koneksi"]
+        PROVIDER[Pilih penyedia AI] --> KEY[Masukkan API key]
+        KEY --> FETCH[Ambil daftar model akun]
+        FETCH --> FOUND{Daftar model berhasil diambil?}
+        FOUND -- Tidak --> FIX[Periksa key, kuota, dan koneksi]
+        FIX --> KEY
+        FOUND -- Ya --> MODEL[Pilih model yang tersedia]
+        MODEL --> TEST[Tes koneksi]
+        TEST --> OK{Tes berhasil?}
+        OK -- Tidak --> FIX
+        OK -- Ya --> SAVE[Simpan konfigurasi terenkripsi]
+    end
+    SAVE --> ANALYZE
+    ANALYZE --> RESULT{Analisis berhasil dan tersimpan?}
+    RESULT -- Tidak --> ERROR[Tinjau pesan kesalahan dan perbaiki penyebab]
+    ERROR --> READY
+    RESULT -- Ya --> REVIEW[Dosen meninjau hasil dan rekomendasi]
+    REVIEW --> PLAN[Pilih rekomendasi atau tulis rencana sendiri]
+    PLAN --> COMMIT[Simpan rencana tindak lanjut]
+    COMMIT --> NEXT[Terapkan pada pertemuan berikutnya]
+    NEXT --> EVAL[Catat dan simpan evaluasi pelaksanaan]
+    EVAL --> CONTINUE{Masih ada pertemuan berikutnya?}
+    CONTINUE -- Ya --> INPUT
+    CONTINUE -- Tidak --> END([Selesai dan tinjau riwayat])
 ```
+
+Aktivasi pada flowchart berarti menyiapkan koneksi AI. Jika konfigurasi sudah aktif, termasuk pada akun demo bersama, pengguna melewati bagian aktivasi. Kegagalan analisis tidak otomatis mengharuskan penggantian API key; periksa pesan kesalahan terlebih dahulu.
 
 ## Flowchart pembuatan kelas dari RPS
 
@@ -126,33 +209,88 @@ PDF maksimal 8 MB dan 60 halaman. PDF hasil scan belum didukung OCR. AI tidak me
 
 ## Alur teknis analisis
 
+Prasyarat: dosen sudah masuk, data pertemuan lengkap, dan konfigurasi AI aktif. Batang aktivasi (`activate` / `deactivate`) menunjukkan interval peserta menangani permintaan, termasuk menunggu respons layanan lain. Ini berbeda dari aktivasi koneksi AI pada flowchart di atas.
+
 ```mermaid
 sequenceDiagram
     actor D as Dosen
     participant UI as Browser
-    participant API as Server Node.js
-    participant DB as SQLite
+    participant API as API SiTAKAR
+    participant DB as Penyimpanan aplikasi
     participant AI as Gemini / OpenAI
     D->>UI: Jalankan analisis pertemuan
+    activate UI
     UI->>UI: Tampilkan modal proses
-    UI->>API: Permintaan analisis
+    UI->>API: Permintaan analisis beserta versi pertemuan
+    activate API
     API->>API: Validasi sesi dan kepemilikan kelas
     API->>DB: Ambil input pertemuan dan konfigurasi akun
-    API->>AI: Kirim konteks pembelajaran
-    alt Penyedia berhasil
-        AI-->>API: Hasil analisis
-        API-->>UI: Hasil untuk ditampilkan dan disimpan
+    activate DB
+    DB-->>API: Data dan konfigurasi AI
+    deactivate DB
+    API->>API: Validasi masukan dan versi pertemuan
+    alt Permintaan valid dan konfigurasi tersedia
+        API->>AI: Kirim konteks pembelajaran
+        activate AI
+        AI-->>API: Hasil analisis atau kegagalan penyedia
+        deactivate AI
+    else Akses atau masukan tidak valid
+        API->>API: Siapkan penolakan tanpa memanggil AI
+    end
+    API-->>UI: Hasil analisis atau pesan kesalahan
+    deactivate API
+    alt Hasil analisis diterima
         UI->>API: Simpan state analisis dengan versi pertemuan
-        API->>DB: Validasi versi dan simpan
-        UI-->>D: Tampilkan rekomendasi
-    else Penyedia gagal
-        API-->>UI: Pesan kesalahan
+        activate API
+        API->>DB: Validasi versi dan simpan hasil
+        activate DB
+        DB-->>API: Berhasil atau konflik/kegagalan simpan
+        deactivate DB
+        API-->>UI: Status penyimpanan
+        deactivate API
+        alt Penyimpanan berhasil
+            UI-->>D: Tutup modal dan tampilkan hasil tersimpan
+        else Penyimpanan gagal
+            UI-->>D: Tutup modal dan jelaskan hasil belum tersimpan
+        end
+    else Analisis gagal
         UI-->>D: Tutup modal dan tampilkan kesalahan
     end
-    D->>UI: Pilih rekomendasi dan edit rencana
-    UI->>API: Simpan tindak lanjut
-    API->>DB: Simpan pilihan, teks dan versi
+    deactivate UI
+    opt Dosen menyusun tindak lanjut setelah meninjau hasil
+        D->>UI: Pilih alternatif atau tulis rencana sendiri
+        activate UI
+        Note over D,UI: Pilihan disimpan saat dipilih; teks yang diedit disimpan lewat tombol Simpan tindak lanjut
+        UI->>API: Simpan pilihan dan teks rencana dengan versi
+        activate API
+        API->>DB: Validasi versi dan simpan rencana
+        activate DB
+        DB-->>API: Status dan versi terbaru
+        deactivate DB
+        API-->>UI: Konfirmasi simpan atau pesan kesalahan
+        deactivate API
+        UI-->>D: Tampilkan status penyimpanan
+        deactivate UI
+    end
+    opt Pertemuan berikutnya
+        D->>UI: Buka pertemuan berikutnya
+        activate UI
+        UI-->>D: Tampilkan rencana pertemuan sebelumnya
+        D->>UI: Isi dan simpan evaluasi pelaksanaan
+        UI->>API: Simpan evaluasi pada pertemuan saat ini
+        activate API
+        API->>DB: Validasi versi dan simpan evaluasi
+        activate DB
+        DB-->>API: Status penyimpanan
+        deactivate DB
+        API-->>UI: Konfirmasi simpan atau pesan kesalahan
+        deactivate API
+        UI-->>D: Tampilkan status evaluasi
+        deactivate UI
+    end
 ```
+
+`Penyimpanan aplikasi` menyederhanakan detail implementasi: SQLite pada mode lokal, serta SQLite sementara dengan snapshot terenkripsi di Upstash pada demo Vercel. Pada mode cloud, respons sukses dikirim setelah snapshot berhasil disimpan. Browser tidak mengakses database atau API key secara langsung.
 
 ## Penyimpanan dan struktur database
 
@@ -281,3 +419,4 @@ Pengujian menggunakan database terisolasi dan penyedia AI tiruan. Cakupan melipu
 - Pengaturan ukuran huruf tersimpan pada browser/perangkat. Data aplikasi lokal belum disinkronkan ke cloud. Demo Vercel memiliki database cloud terpisah.
 
 Dokumentasi lanjutan: [model data](docs/data-model.md) · [Google SSO](docs/google-sso.md) · [persiapan Vercel](docs/deployment.md).
+
