@@ -7,10 +7,7 @@
   "functions": {
     "api/index.js": {
       "maxDuration": 120,
-      "includeFiles": [
-        "node_modules/pdf-parse/dist/**",
-        "node_modules/pdfjs-dist/legacy/build/**"
-      ]
+      "includeFiles": "node_modules/pdf*/**"
     }
   },
   "rewrites": [
@@ -31,3 +28,4 @@
     }
   ]
 }
+
