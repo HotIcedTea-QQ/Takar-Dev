@@ -1,34 +1,83 @@
-# Persiapan deployment Vercel
+# Deployment demo SiTAKAR ke Vercel
 
-## Status repositori
+Versi ini menyediakan frontend statis dan satu Vercel Function untuk API. Penyimpanan demo menggunakan **Upstash Redis REST**, bukan filesystem Vercel yang sementara. Google SSO tetap tersedia pada instalasi lokal/institusi; deployment Vercel ini khusus akun demo dosen dan mahasiswa.
 
-Versi ini berjalan lokal dengan `npm start`. Belum ada adapter Vercel Functions atau migrasi database cloud. Mengimpor repo saja belum membuat login, kelas, PDF, dan AI berfungsi secara online. Mengunggah folder `public` saja hanya menerbitkan frontend yang tetap membutuhkan `/api`.
+## 1. Siapkan database cloud
 
-SQLite dalam `.local`, file kunci enkripsi, dan sesi dalam memori tidak dapat diasumsikan persisten/bersama pada Vercel Functions. Filesystem Functions bersifat read-only dengan ruang sementara; ruang sementara bukan database tahan lama. [Referensi runtime Vercel](https://vercel.com/docs/functions/runtimes).
+Buat database Redis di [Upstash Console](https://console.upstash.com/), atau melalui integrasi Upstash di Vercel Marketplace. Pilih lokasi dekat region Vercel dan salin REST URL serta REST Token (token baca/tulis, bukan readonly). Aktifkan penyimpanan persisten sesuai konfigurasi layanan; jangan gunakan database sementara yang akan kedaluwarsa.
 
-## Pekerjaan sebelum deployment penuh
+## 2. Import repositori
 
-1. Pilih database relasional cloud dan object storage privat; migrasikan skema dan akses data. Rekomendasi target ada di README, belum berupa migrasi siap jalan.
-2. Adaptasikan routing HTTP menjadi handler Functions, sambil mempertahankan pemeriksaan sesi, kepemilikan kelas, dan validasi input.
-3. Pindahkan sesi dan state OAuth/PKCE dari memori ke penyimpanan bersama dengan masa berlaku.
-4. Pindahkan PDF ke object storage dan sesuaikan alur upload dengan batas request platform. Batas PDF lokal 8 MB tidak menjamin request upload yang sama dapat dipakai di cloud.
-5. Pindahkan kunci enkripsi utama ke secret server; konfigurasi origin HTTPS, cookie Secure, dan redirect Google sesuai domain deployment.
-6. Isolasi demo per pengunjung atau batasi demo bersama dengan jelas. Terapkan batas biaya/permintaan AI sebelum menyediakan kredensial bersama.
-7. Tambahkan konfigurasi runtime/routing/build Vercel yang sesuai adapter. Jalankan pengujian pada database cloud terpisah.
+1. Buka [New Project Vercel](https://vercel.com/new), hubungkan GitHub, dan import `HotIcedTea-QQ/Takar-Dev`.
+2. Root Directory: akar repositori. Framework Preset: **Other**. Node.js: **24.x**.
+3. `vercel.json` sudah menetapkan Install Command `npm ci`, Build Command `npm run check`, dan Output Directory `public`. Jangan menggantinya dengan `npm start`.
+4. Tambahkan environment variables berikut sebelum Deploy.
 
-Variabel sekarang: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `SITAKAR_DEMO_ENABLED`. Variabel database cloud, storage, dan kunci enkripsi perlu ditambahkan pada implementasi migrasi; sekadar menambahkan `DATABASE_URL` sekarang tidak mengubah SQLite menjadi cloud.
+| Variable | Isi |
+| --- | --- |
+| `UPSTASH_REDIS_REST_URL` | HTTPS REST URL database Upstash |
+| `UPSTASH_REDIS_REST_TOKEN` | REST token baca/tulis database tersebut |
+| `SITAKAR_CLOUD_SECRET` | Rahasia acak 32 byte dalam 64 karakter hex |
+| `SITAKAR_CLOUD_NAMESPACE` | `sitakar-demo-production` untuk Production; gunakan nama berbeda untuk Preview |
+| `SITAKAR_ALLOWED_HOSTS` | Opsional: domain tambahan tanpa `https://`, dipisahkan koma. Domain deployment dan production Vercel dikenali otomatis |
 
-## Panduan menghubungkan GitHub ke Vercel
+Buat secret di terminal lokal:
 
-Langkah berikut digunakan **setelah penyesuaian di atas selesai**:
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
 
-1. Masuk ke [Vercel](https://vercel.com/new) dengan akun yang memiliki akses GitHub.
-2. Buat project baru, hubungkan GitHub, lalu import `HotIcedTea-QQ/Takar-Dev`. Jika repo tidak terlihat, berikan integrasi Vercel akses ke repo tersebut.
-3. Gunakan root repositori. Pilih konfigurasi framework/build/output berdasarkan adapter yang sudah dibuat; `npm start` adalah perintah server lokal, bukan build command.
-4. Tambahkan environment variables server sesuai implementasi cloud untuk Preview/Production yang diperlukan. Jangan masukkan secret ke variable frontend atau commit Git.
-5. Deploy. Setelah domain HTTPS tersedia, daftarkan callback `https://DOMAIN/api/auth/google/callback` pada OAuth Google, perbarui konfigurasi redirect/origin, dan redeploy.
-6. Uji demo dosen dan mahasiswa, refresh halaman, simpan kelas, unggah RPS, konfigurasi AI, analisis, tindak lanjut, evaluasi, logout/login, serta akses dari perangkat lain. Periksa data tetap ada setelah redeploy dan akses antar akun tetap terpisah.
+Simpan output hanya di environment variable Vercel dan cadangan privat. Gunakan secret yang sama pada redeploy untuk membaca data lama. Mengganti secret tanpa migrasi membuat snapshot lama tidak dapat didekripsi. Jangan commit `.env`, token, atau secret. Tidak perlu memasukkan API key Gemini/OpenAI sebagai environment variable.
 
-Integrasi GitHub dapat membuat deployment dari commit dan preview perubahan. Lihat [panduan resmi Vercel untuk GitHub](https://vercel.com/docs/git/vercel-for-github).
+5. Klik **Deploy**. Jika sebelumnya sudah deploy, tambahkan variables melalui Project Settings → Environment Variables, lalu **Redeploy**.
+6. Buka URL HTTPS hasil deployment dan pilih **Demo dosen**.
 
-Tidak ada database lokal, PDF pengguna, `.env`, atau API key yang perlu diunggah ke GitHub. Source seed demo menghasilkan data fiktif pada lingkungan baru.
+Integrasi GitHub dapat menerbitkan commit berikutnya secara otomatis. [Panduan resmi Vercel](https://vercel.com/docs/git/vercel-for-github).
+
+## 3. Aktifkan AI sekali untuk semua pengunjung
+
+Pada **Pengaturan**, pilih penyedia → masukkan API key → ambil daftar model → pilih model → tes koneksi dan simpan. Pengaturan tersimpan terenkripsi pada akun demo dosen bersama. Pengunjung berikutnya dapat langsung menjalankan analisis dengan konfigurasi tersebut tanpa memasukkan key lagi. Key tidak dikirim kembali ke browser.
+
+Pengunjung demo dosen juga memiliki hak mengubah/menghapus pengaturan dan data demo. Semua pemakaian analisis menggunakan kuota key bersama. Gunakan batas kuota pada akun penyedia AI sesuai kebutuhan demo. Pengaturan dari database lokal tidak diunggah otomatis; lakukan pengaturan awal ini pada URL Vercel.
+
+## 4. Verifikasi deployment
+
+- Demo dosen → kelas uji coba → analisis → pilih rekomendasi → simpan tindak lanjut.
+- Buka browser/incognito lain: konfigurasi AI dan data demo yang tersimpan harus tersedia.
+- Demo mahasiswa hanya menerima data miliknya; tidak dapat membuka API pengaturan AI.
+- Refresh dan logout/login tidak menghapus data; redeploy dengan database, namespace, dan secret yang sama juga mempertahankannya.
+- Uji PDF kecil, cadangan, dan evaluasi pertemuan berikutnya.
+
+## Arsitektur demo dan batasnya
+
+```mermaid
+flowchart LR
+    B[Browser] --> S[Frontend statis Vercel]
+    B --> F[Vercel Function]
+    F --> R[Snapshot terenkripsi di Upstash Redis]
+    F --> T[SQLite sementara untuk satu request]
+    F --> AI[Gemini atau OpenAI]
+```
+
+Adapter mengambil snapshot cloud, memproses request dengan model SQLite yang sudah diuji, menutup database untuk checkpoint, lalu menyimpan snapshot kembali **sebelum** mengirim respons sukses. Snapshot mencakup data demo, sesi login dan pengaturan AI; terenkripsi AES-256-GCM dan dikompresi. File sementara dihapus setelah request. Snapshot tidak diberi TTL; sesi login tetap kedaluwarsa delapan jam.
+
+Lock Redis menserialisasi akses ruang demo bersama. Commit memeriksa pemilik lock secara atomik sehingga request lama tidak dapat menimpa state terbaru. Jika demo sedang sibuk (misalnya analisis AI), request lain dapat menerima pesan coba lagi. Ini adapter untuk uji coba kecil, bukan arsitektur trafik kampus berskala besar.
+
+- PDF cloud maksimal **1 MB**, payload request maksimal **3 MB**, respons maksimal **4 MB**. Snapshot terenkripsi maksimal 4 juta karakter. Batas lokal tetap lebih besar.
+- Penyimpanan mengikuti kapasitas/kuota Upstash; kegagalan simpan ditampilkan sebagai gagal, tanpa berpura-pura sukses atau beralih ke penyimpanan sementara.
+- API berjalan maksimum 120 detik. Analisis memakai timeout penyedia yang sudah ada.
+- Deployment hanya mengaktifkan login demo; menambahkan Google credentials tidak membuka SSO pada adapter ini. Untuk pengguna institusi, gunakan migrasi PostgreSQL, sesi bersama, dan object storage yang direkomendasikan di README.
+- Gunakan namespace/database berbeda untuk Preview dan Production agar preview tidak mengubah data demo utama.
+
+Referensi: [Node.js runtime Vercel](https://vercel.com/docs/functions/runtimes/node-js), [batas Functions](https://vercel.com/docs/functions/limitations), [Upstash Redis REST API](https://upstash.com/docs/redis/features/restapi).
+
+## Mengatasi masalah
+
+| Gejala | Pemeriksaan |
+| --- | --- |
+| Penyimpanan demo belum siap | Pastikan ketiga variable wajib terisi pada environment deployment yang benar, kemudian redeploy |
+| Gagal setelah mengganti secret | Pulihkan secret asli; snapshot lama menggunakan secret tersebut |
+| Host tidak diizinkan | Tambahkan custom domain pada `SITAKAR_ALLOWED_HOSTS` tanpa protokol/path, lalu redeploy |
+| Demo sedang memproses permintaan lain | Tunggu proses sebelumnya selesai dan ulangi; lock dari proses terputus habis otomatis setelah 180 detik |
+| Pengaturan AI kosong | Pastikan membuka deployment/database/namespace yang sama; konfigurasi lokal tidak ikut deployment |
+| PDF/ekspor terlalu besar | Gunakan berkas lebih kecil; adapter demo tidak memakai object storage |

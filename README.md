@@ -5,7 +5,7 @@
 
 SiTAKAR membantu dosen memahami proses belajar mahasiswa, menganalisis refleksi dengan AI, dan menyiapkan tindak lanjut untuk pertemuan berikutnya. Antarmuka menggunakan glassmorphism yang playful, ikon khusus, dan navigasi mobile melayang.
 
-**Status:** demo fungsional berbasis server Node.js dan SQLite lokal. Repositori ini belum menyediakan deployment Vercel siap pakai. Lihat [persiapan Vercel](docs/deployment.md) sebelum melakukan import.
+**Status:** demo lokal Node.js/SQLite dan adapter demo Vercel dengan penyimpanan Upstash Redis persisten. Untuk Vercel, isi tiga environment variables wajib sesuai [panduan deployment](docs/deployment.md). Login demo dan konfigurasi AI dosen dipakai bersama semua pengunjung; Google SSO institusi tetap menggunakan instalasi lokal.
 
 ## Fitur
 
@@ -156,7 +156,7 @@ sequenceDiagram
 
 ## Penyimpanan dan struktur database
 
-Implementasi sekarang menggunakan SQLite: `.local/sitakar.sqlite` untuk data utama, `.local/demo.sqlite` untuk demo, dan `.local/ai-settings.sqlite` untuk pengaturan AI terenkripsi. Sesi login masih berada di memori server. Database tidak disajikan sebagai file publik.
+Implementasi sekarang menggunakan SQLite: `.local/sitakar.sqlite` untuk data utama, `.local/demo.sqlite` untuk demo, dan `.local/ai-settings.sqlite` untuk pengaturan AI terenkripsi. Pada mode lokal, sesi login berada di memori server. Adapter Vercel menyimpan snapshot terenkripsi beserta sesi dan database di Upstash Redis; SQLite sementara hanya digunakan selama request. Detail dan batas demo cloud dijelaskan di panduan deployment. Database tidak disajikan sebagai file publik.
 
 | Entitas saat ini | Primary key | Aturan penting |
 | --- | --- | --- |
@@ -260,6 +260,8 @@ docs/                        Model data, SSO, deployment
 
 Frontend menggunakan JavaScript tanpa bundler. Script `defer` dimuat berurutan, dengan bootstrap terakhir. Backend memakai HTTP Node.js, `node:sqlite`, `pdf-parse`, dan `google-auth-library`.
 
+Adapter cloud: `api/index.js`, `src/server/cloud-handler.cjs`, `src/server/cloud-store.cjs`, dan `vercel.json`. Penyimpanan snapshot ini khusus demo kecil; rekomendasi PostgreSQL di atas tetap merupakan target versi institusi.
+
 ## Pemeriksaan
 
 ```powershell
@@ -271,11 +273,11 @@ Pengujian menggunakan database terisolasi dan penyedia AI tiruan. Cakupan melipu
 
 ## Batas penggunaan dan cadangan
 
-- Restart server menghapus sesi login memori; data SQLite dan pengaturan AI tetap tersimpan.
+- Pada mode lokal, restart server menghapus sesi login memori; data SQLite dan pengaturan AI tetap tersimpan.
 - API key terenkripsi AES-256-GCM, dengan kunci lokal `.local/ai-settings.sqlite.key`. Cadangkan database pengaturan beserta kuncinya secara privat. Enkripsi tidak melindungi dari pihak yang dapat membaca keduanya.
 - Ekspor kelas tidak mencakup akun, kredensial, atau hak akses. Refleksi hasil impor menjadi arsip tanpa akun; impor tidak memberikan otorisasi berdasarkan identitas dalam berkas. Batas impor JSON 64 MB.
 - Untuk cadangan instalasi penuh, gunakan snapshot SQLite konsisten; jangan menyalin hanya file utama saat WAL aktif.
 - Teks refleksi bebas dapat memuat informasi pribadi walau nama/NIM terstruktur tidak dikirim dalam analisis. Dosen tetap meninjau data dan hasil AI. Ambang nilai 75 merupakan contoh, bukan kebijakan UNESA.
-- Pengaturan ukuran huruf tersimpan pada browser/perangkat. Data aplikasi lokal belum disinkronkan ke cloud.
+- Pengaturan ukuran huruf tersimpan pada browser/perangkat. Data aplikasi lokal belum disinkronkan ke cloud. Demo Vercel memiliki database cloud terpisah.
 
 Dokumentasi lanjutan: [model data](docs/data-model.md) · [Google SSO](docs/google-sso.md) · [persiapan Vercel](docs/deployment.md).

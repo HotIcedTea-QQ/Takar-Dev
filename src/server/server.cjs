@@ -11,21 +11,23 @@ const { createAISettings } = require("./ai-settings.cjs");
 const fail = (message, status = 400) =>
   Object.assign(new Error(message), { status });
 function createServer(fetcher = fetch, options = {}) {
-  const hosts = [
+  const hosts = options.hosts || [
     `127.0.0.1:${options.port || 4173}`,
     `localhost:${options.port || 4173}`,
   ];
   const mainStore = createStore(options.database);
   const demoStore = createStore(
-    options.database
-      ? ":memory:"
-      : path.resolve(__dirname, "../../.local/demo.sqlite"),
+    options.demoDatabase ||
+      (options.database
+        ? ":memory:"
+        : path.resolve(__dirname, "../../.local/demo.sqlite")),
   );
   const demoUsers = createDemo(demoStore);
   const google = options.googleAuth || createGoogleAuth();
   const demoEnabled =
     options.demoEnabled ?? process.env.SITAKAR_DEMO_ENABLED !== "false";
-  const sessions = new Map();
+  const sessions = options.sessions || new Map();
+  const secureCookie = options.secure ? "; Secure" : "";
   const aiSettings = createAISettings(
     options.aiSettingsDatabase || (options.database ? ":memory:" : undefined),
   );
@@ -53,7 +55,9 @@ function createServer(fetcher = fetch, options = {}) {
       if (pathname.startsWith("/api/")) {
         if (
           req.headers.origin &&
-          !hosts.map((host) => "http://" + host).includes(req.headers.origin)
+          !hosts
+            .map((host) => (options.secure ? "https://" : "http://") + host)
+            .includes(req.headers.origin)
         )
           throw fail("Origin tidak diizinkan.", 403);
         let id = /(?:^|;\s*)sitakar-session=([a-f0-9]{48})(?:;|$)/.exec(
@@ -66,7 +70,7 @@ function createServer(fetcher = fetch, options = {}) {
           sessions.set(id, { expires: Date.now() + 8 * 60 * 60 * 1000 });
           res.setHeader(
             "Set-Cookie",
-            `sitakar-session=${id}; HttpOnly; SameSite=Lax; Path=/`,
+            `sitakar-session=${id}; HttpOnly; SameSite=Lax; Path=/${secureCookie}`,
           );
         }
         let s = sessions.get(id);
@@ -84,7 +88,7 @@ function createServer(fetcher = fetch, options = {}) {
           sessions.set(id, s);
           res.setHeader(
             "Set-Cookie",
-            `sitakar-session=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800`,
+            `sitakar-session=${id}; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800${secureCookie}`,
           );
           return { ...account, isDemo: demo };
         };
@@ -120,6 +124,7 @@ function createServer(fetcher = fetch, options = {}) {
             setupRequired: mainStore.auth.setupRequired(),
             googleEnabled: google.enabled,
             demoEnabled,
+            cloudDemo: !!options.cloudDemo,
             loginError,
           });
         }
@@ -226,7 +231,7 @@ function createServer(fetcher = fetch, options = {}) {
             sessions.delete(id);
             res.setHeader(
               "Set-Cookie",
-              "sitakar-session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0",
+              `sitakar-session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secureCookie}`,
             );
             return json({ ok: true });
           }

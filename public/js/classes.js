@@ -59,13 +59,16 @@ async function loadClasses() {
     data[i] = learningState(i);
   });
   classesReady = true;
-  storageMessage = "Tersimpan di SQLite lokal";
+  storageMessage = loginOptions.cloudDemo
+    ? "Tersimpan di cloud demo"
+    : "Tersimpan di SQLite lokal";
 }
 async function bootstrapClasses() {
   try {
     const session = await classRequest("auth/me");
     currentUser = session.user;
     loginOptions = {
+      cloudDemo: session.cloudDemo,
       googleEnabled: session.googleEnabled,
       demoEnabled: session.demoEnabled,
       loginError: session.loginError,
@@ -81,7 +84,7 @@ async function bootstrapClasses() {
     $("#app").innerHTML = /* HTML */ `<main class="login">
       <section class="panel">
         <h1>Server belum terhubung</h1>
-        <p>Jalankan npm start dari folder SiTAKAR, lalu muat ulang halaman.</p>
+        <p>Periksa koneksi dan konfigurasi server, lalu muat ulang halaman.</p>
         <p>${esc(error.message)}</p>
         <button class="primary" id="retry-storage">Coba lagi</button>
       </section>
@@ -111,7 +114,9 @@ async function persistLearning(index = ci, week = courses[index]?.activeWeek) {
           : { week, state: snapshot, version: c.versions[week] || 0 },
       );
       c.versions[week] = result.version;
-      storageMessage = "Tersimpan di SQLite lokal";
+      storageMessage = loginOptions.cloudDemo
+        ? "Tersimpan di cloud demo"
+        : "Tersimpan di SQLite lokal";
       return true;
     } catch (e) {
       storageMessage = "Belum tersimpan: " + e.message;
@@ -177,9 +182,9 @@ function newClassPage() {
       <label for="rps-upload">Dokumen RPS (.pdf)</label
       ><input type="file" id="rps-upload" accept="application/pdf,.pdf" />
       <p>
-        PDF maksimal 8 MB dan 60 halaman. Pembacaan awal berlangsung lokal.
-        Setelah unggah, gunakan Isi dengan AI untuk membantu membaca format RPS
-        yang berbeda.
+        PDF maksimal ${loginOptions.cloudDemo ? "1" : "8"} MB dan 60 halaman.
+        Hasil pembacaan tetap perlu diverifikasi. Setelah unggah, gunakan Isi
+        dengan AI untuk membantu membaca format RPS yang berbeda.
       </p>
       <p>
         Aktifkan koneksi melalui
@@ -528,26 +533,23 @@ function historyPage() {
     </section>`;
 }
 function storagePage() {
-  return /* HTML */ `${heading("DATA TETAP TERSIMPAN", "Penyimpanan & cadangan", "Kelas dan hasil pembelajaran disimpan di server lokal.")}
+  return /* HTML */ `${heading("DATA TETAP TERSIMPAN", "Penyimpanan & cadangan", loginOptions.cloudDemo ? "Kelas dan hasil pembelajaran tersimpan di cloud demo bersama." : "Kelas dan hasil pembelajaran disimpan di server lokal.")}
     <div class="columns">
       <section class="panel">
-        <span class="badge green">Aktif · SQLite lokal</span>
+        <span class="badge green"
+          >Aktif ·
+          ${loginOptions.cloudDemo ? "Cloud demo" : "SQLite lokal"}</span
+        >
         <h2 style="margin-top:20px">Satu basis data untuk kelas Anda</h2>
         <p>
-          Kelas, PDF RPS, nilai, refleksi, analisis, dan tindak lanjut tersimpan
-          dalam
-          <code
-            >${currentUser.isDemo ? ".local/demo.sqlite" : ".local/sitakar.sqlite"}</code
-          >
-          di folder proyek. Data tetap ada setelah browser atau server dimulai
-          ulang.
+          ${loginOptions.cloudDemo ? "Kelas, RPS, refleksi, tindak lanjut, dan konfigurasi AI tersimpan terenkripsi di cloud. Semua pengunjung demo memakai kelas dan konfigurasi AI dosen yang sama." : "Kelas, RPS, refleksi, dan tindak lanjut tersimpan di database SQLite dalam folder .local. Data tetap ada setelah server dimulai ulang."}
         </p>
         <p id="database-info">Memuat informasi…</p>
         <div class="notice">
-          Ini penyimpanan pada komputer ini, belum cloud atau sinkronisasi
-          antarperangkat. Data dipisahkan berdasarkan pemilik kelas dan
-          keanggotaan. Cadangan ini hanya berisi kelas milik akun dosen Anda.
-          API key tidak disertakan dalam cadangan.
+          ${loginOptions.cloudDemo ? "Ini ruang demo cloud bersama. Perubahan terlihat oleh pengunjung lain. Hindari data pribadi." : "Ini penyimpanan lokal, belum sinkronisasi cloud."}
+          Data dipisahkan berdasarkan pemilik kelas dan keanggotaan. Cadangan
+          ini hanya berisi kelas milik akun dosen Anda. API key tidak disertakan
+          dalam cadangan.
         </div>
       </section>
       <section class="panel">
@@ -567,7 +569,8 @@ function storagePage() {
         ><input type="file" id="restore-file" accept=".json,application/json" />
         <p>
           Hanya kelas dengan ID yang belum ada yang ditambahkan. Kelas yang
-          sudah tersedia tidak ditimpa. Maksimal 64 MB.
+          sudah tersedia tidak ditimpa. Maksimal
+          ${loginOptions.cloudDemo ? "3" : "64"} MB.
         </p>
         <div id="restore-preview" role="status"></div>
       </section>
@@ -608,10 +611,12 @@ function bindClassPages() {
       upload.disabled = true;
       try {
         if (
-          file.size > 8 * 1024 * 1024 ||
+          file.size > (loginOptions.cloudDemo ? 1 : 8) * 1024 * 1024 ||
           !file.name.toLowerCase().endsWith(".pdf")
         )
-          throw Error("Pilih PDF maksimal 8 MB.");
+          throw Error(
+            `Pilih PDF maksimal ${loginOptions.cloudDemo ? "1" : "8"} MB.`,
+          );
         status.textContent = "Membaca RPS…";
         const result = await classRequest("rps/preview", {
           name: file.name,
@@ -645,7 +650,8 @@ function bindClassPages() {
       box.innerHTML = "";
       if (!f) return;
       try {
-        if (f.size > 64 * 1024 * 1024) throw Error("Cadangan maksimal 64 MB.");
+        if (f.size > (loginOptions.cloudDemo ? 3000000 : 64 * 1024 * 1024))
+          throw Error("Cadangan melebihi batas ukuran penyimpanan.");
         const backup = JSON.parse(await f.text());
         if (
           backup.format !== "sitakar-backup" ||

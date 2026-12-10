@@ -13,5 +13,5 @@ function check(dir) {
     }
   }
 }
-for (const dir of ["src", "public/js", "tests", "scripts"]) check(dir);
+for (const dir of ["api", "src", "public/js", "tests", "scripts"]) check(dir);
 console.log("Semua berkas JavaScript valid.");

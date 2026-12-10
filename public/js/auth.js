@@ -26,7 +26,7 @@ function renderLogin() {
         </p>
         <section class="google-login">
           <h2>Akun UNESA</h2>
-          ${loginOptions.googleEnabled ? '<a class="primary google-button" href="/api/auth/google/start">Masuk dengan Google</a>' : '<button class="secondary google-button" disabled>Masuk dengan Google</button><small>SSO belum aktif. Menunggu konfigurasi OAuth Google dari pengelola.</small>'}
+          ${loginOptions.googleEnabled ? '<a class="primary google-button" href="/api/auth/google/start">Masuk dengan Google</a>' : '<button class="secondary google-button" disabled>Masuk dengan Google</button><small>SSO belum aktif pada lingkungan ini. Gunakan akun demo untuk mencoba aplikasi.</small>'}
           <p>
             Mahasiswa: <b>NIM@mhs.unesa.ac.id</b><br />Dosen:
             <b>nama@unesa.ac.id</b>
@@ -49,7 +49,8 @@ function renderLogin() {
                 </div>
                 <p>
                   Data contoh dipakai bersama oleh pengunjung demo dan terpisah
-                  dari data asli. Jangan masukkan data pribadi ke ruang demo.
+                  dari data asli. Konfigurasi AI dosen juga dipakai bersama.
+                  Jangan masukkan data pribadi ke ruang demo.
                 </p>
               </section>`
             : ""
