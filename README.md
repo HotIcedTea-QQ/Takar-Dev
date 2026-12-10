@@ -1,12 +1,5 @@
 # SiTAKAR
 
-<p align="center"><img src="public/assets/unesa.png" alt="Logo UNESA" width="90"></p>
-<p align="center"><strong>Refleksi hari ini, inspirasi esok hari.</strong><br>Universitas Negeri Surabaya · #satulangkahdidepan</p>
-
-SiTAKAR membantu dosen memahami proses belajar mahasiswa, menganalisis refleksi dengan AI, dan menyiapkan tindak lanjut untuk pertemuan berikutnya. Antarmuka menggunakan glassmorphism yang playful, ikon khusus, dan navigasi mobile melayang.
-
-**Status:** demo lokal Node.js/SQLite dan adapter demo Vercel dengan penyimpanan Upstash Redis persisten. Untuk Vercel, isi tiga environment variables wajib sesuai [panduan deployment](docs/deployment.md). Login demo dan konfigurasi AI dosen dipakai bersama semua pengunjung; Google SSO institusi tetap menggunakan instalasi lokal.
-
 ## Tim pengusul Model TAKAR
 
 | Peran | Nama |
@@ -19,6 +12,13 @@ SiTAKAR membantu dosen memahami proses belajar mahasiswa, menganalisis refleksi 
 | Mahasiswa yang terlibat | Nada Tarofil Lubbi Prastyo |
 
 Nama dan peran mengikuti proposal Program Saintek Riset Pembelajaran Transformatif (SATRIA), Universitas Negeri Surabaya.
+
+<p align="center"><img src="public/assets/unesa.png" alt="Logo UNESA" width="90"></p>
+<p align="center"><strong>Refleksi hari ini, inspirasi esok hari.</strong><br>Universitas Negeri Surabaya · #satulangkahdidepan</p>
+
+SiTAKAR membantu dosen memahami proses belajar mahasiswa, menganalisis refleksi dengan AI, dan menyiapkan tindak lanjut untuk pertemuan berikutnya. Antarmuka menggunakan glassmorphism yang playful, ikon khusus, dan navigasi mobile melayang.
+
+**Status:** demo lokal Node.js/SQLite dan adapter demo Vercel dengan penyimpanan Upstash Redis persisten. Untuk Vercel, isi tiga environment variables wajib sesuai [panduan deployment](docs/deployment.md). Login demo dan konfigurasi AI dosen dipakai bersama semua pengunjung; Google SSO institusi tetap menggunakan instalasi lokal.
 
 ## Fitur
 
