@@ -7,6 +7,19 @@ SiTAKAR membantu dosen memahami proses belajar mahasiswa, menganalisis refleksi 
 
 **Status:** demo lokal Node.js/SQLite dan adapter demo Vercel dengan penyimpanan Upstash Redis persisten. Untuk Vercel, isi tiga environment variables wajib sesuai [panduan deployment](docs/deployment.md). Login demo dan konfigurasi AI dosen dipakai bersama semua pengunjung; Google SSO institusi tetap menggunakan instalasi lokal.
 
+## Tim pengusul Model TAKAR
+
+| Peran | Nama |
+| --- | --- |
+| Ketua | Prof. Dr. Suhartono, M.Pd. |
+| Anggota peneliti | Prof. Dr. Bambang Yulianto, M.Pd. |
+| Anggota peneliti | Dr. Abdul Kholiq, S.Pd., M.Pd. |
+| Anggota peneliti | Ir. Rizky Basatha, S.Pd., M.MT. |
+| Administrator | Yurita Puspitasari, S.E. |
+| Mahasiswa yang terlibat | Nada Tarofil Lubbi Prastyo |
+
+Nama dan peran mengikuti proposal Program Saintek Riset Pembelajaran Transformatif (SATRIA), Universitas Negeri Surabaya.
+
 ## Fitur
 
 - Login demo dosen/mahasiswa; integrasi Google SSO dengan deteksi peran berdasarkan email UNESA terverifikasi.
@@ -68,81 +81,31 @@ Seed juga dapat dijalankan dengan `node scripts/seed-demo.cjs`. Seed bersifat id
 | Dosen | Memilih dan menyimpan tindak lanjut | Rencana dapat ditinjau dan dievaluasi pada pertemuan berikutnya |
 | Dosen | Mengekspor/memulihkan kelas | Cadangan kelas tanpa kredensial AI dan otorisasi akun |
 
-```mermaid
-flowchart LR
-    D["Aktor: Dosen"]
-    M["Aktor: Mahasiswa"]
-    G["Sistem eksternal: Google SSO"]
-    AI["Sistem eksternal: Gemini / OpenAI"]
-    subgraph SYSTEM["Sistem SiTAKAR"]
-        direction TB
-        L([Masuk dengan Google])
-        ID([Verifikasi identitas dan tentukan peran])
-        DEMO([Masuk sebagai akun demo])
-        K([Buat kelas dari RPS])
-        V([Tinjau dan verifikasi isian RPS])
-        F([Bantu isi RPS dengan AI])
-        J([Ajukan bergabung kelas])
-        P([Setujui peserta kelas])
-        N([Impor nilai mahasiswa])
-        R([Isi atau perbarui refleksi])
-        OWN([Lihat nilai dan refleksi sendiri])
-        NOTE([Isi catatan dosen])
-        S([Konfigurasi AI])
-        MODELS([Ambil daftar model akun])
-        TEST([Tes koneksi dan simpan konfigurasi])
-        ACCESS([Atur ukuran huruf])
-        A([Analisis pembelajaran])
-        CHECK([Validasi akses dan masukan analisis])
-        GENERATE([Minta analisis ke penyedia AI])
-        T([Susun rencana tindak lanjut])
-        CHOOSE([Pilih alternatif rekomendasi])
-        SAVE([Simpan rencana tindak lanjut])
-        EVAL([Evaluasi rencana pada pertemuan berikutnya])
-        HISTORY([Tinjau riwayat pembelajaran])
-        BACKUP([Ekspor atau pulihkan kelas])
-        L -. "«include»" .-> ID
-        K -. "«include»" .-> V
-        F -. "«extend»" .-> K
-        S -. "«include»" .-> MODELS
-        S -. "«include»" .-> TEST
-        A -. "«include»" .-> CHECK
-        A -. "«include»" .-> GENERATE
-        CHOOSE -. "«extend»" .-> T
-        T -. "«include»" .-> SAVE
-    end
-    D --- L
-    M --- L
-    G --- L
-    D --- DEMO
-    M --- DEMO
-    D --- K
-    D --- P
-    D --- N
-    D --- NOTE
-    D --- S
-    D --- ACCESS
-    M --- ACCESS
-    M --- J
-    M --- R
-    M --- OWN
-    D --- A
-    D --- T
-    D --- EVAL
-    D --- HISTORY
-    D --- BACKUP
-    AI --- MODELS
-    AI --- TEST
-    AI --- F
-    AI --- GENERATE
-```
+Use case dibagi menjadi empat tampilan dari sistem yang sama agar relasi tidak bertumpuk. Dosen berada di kiri; mahasiswa atau penyedia AI berada di kanan. Dosen dan mahasiswa menggunakan simbol aktor UML berbentuk orang, sedangkan penyedia AI memakai kotak dengan stereotip **«system»**. Setiap diagram memiliki batas **Sistem SiTAKAR**.
 
-Diagram memakai notasi use case UML yang disajikan dengan Mermaid agar dapat dibaca di GitHub. Aktor berada di luar kotak sistem; oval di dalamnya merupakan layanan SiTAKAR. Garis biasa menyatakan hubungan aktor dengan use case, bukan urutan proses.
+### Akses dan preferensi
 
-- **«include»** mengarah dari use case utama ke perilaku yang wajib disertakan pada alur berhasil.
-- **«extend»** mengarah dari perilaku tambahan ke use case dasar. Bantuan AI pada pengisian RPS bersifat opsional ketika dosen memintanya dan koneksi AI aktif. Pemilihan alternatif rekomendasi juga opsional: dosen dapat menulis rencana sendiri.
-- Login dan konfigurasi AI adalah prasyarat fitur terkait, bukan langkah yang diulang pada setiap analisis. Evaluasi pada pertemuan berikutnya merupakan use case tersendiri, bukan ekstensi analisis sebelumnya.
-- Google SSO berlaku pada instalasi institusi yang dikonfigurasi. Demo Vercel memakai login demo dengan konfigurasi AI dosen bersama.
+![Use case akses: dosen di kiri dan mahasiswa di kanan](docs/diagrams/use-case-akses.svg)
+
+Google SSO memverifikasi identitas pada instalasi institusi. Diagram ini berfokus pada pengguna; Google merupakan layanan eksternal pendukung login. Demo Vercel menggunakan login demo.
+
+### Kelas dan data pembelajaran
+
+![Use case kelas dan data: dosen di kiri dan mahasiswa di kanan](docs/diagrams/use-case-kelas.svg)
+
+### Konfigurasi dan bantuan AI
+
+![Use case AI: dosen di kiri dan penyedia AI di kanan](docs/diagrams/use-case-ai.svg)
+
+Konfigurasi AI mencakup urutan mengambil daftar model, memilih model, tes koneksi, lalu menyimpan konfigurasi jika tes berhasil. Validasi dan pemanggilan penyedia adalah bagian wajib dari analisis yang berhasil. Bantuan pengisian RPS bersifat opsional ketika dosen memintanya dan koneksi AI aktif; use case **Buat kelas dari RPS** di sini sama dengan yang ada pada diagram kelas.
+
+### Refleksi dosen dan tindak lanjut
+
+![Use case refleksi dosen, rekomendasi, dan evaluasi tindak lanjut](docs/diagrams/use-case-tindak-lanjut.svg)
+
+**Cara membaca:** garis penuh menunjukkan asosiasi aktor dengan layanan sistem, bukan urutan proses. Panah putus-putus **«include»** mengarah ke perilaku yang wajib disertakan; **«extend»** mengarah dari perilaku opsional ke use case dasar. Dosen boleh memilih alternatif rekomendasi atau menulis rencana sendiri. Login dan koneksi AI aktif adalah prasyarat, bukan langkah login/konfigurasi ulang pada setiap analisis. Evaluasi pada pertemuan berikutnya merupakan use case tersendiri.
+
+Diagram berupa SVG agar posisi aktor, oval, dan jalur garis konsisten di GitHub. Sumber yang dapat diedit tersedia di [skrip pembuat diagram](scripts/render-use-cases.cjs).
 
 ## Diagram alur pembelajaran dan aktivasi AI
 
