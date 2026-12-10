@@ -8,7 +8,7 @@ function diagram(name, title, height, draw) {
   const label = (x, y, text, size = 19) =>
     `<text x="${x}" y="${y}" text-anchor="middle" font-size="${size}">${text
       .split("|")
-      .map((s, i) => `<tspan x="${x}" dy="${i ? 25 : 0}">${esc(s)}</tspan>`)
+      .map((s, i) => `<tspan x="${x}" y="${y + i * 25}">${esc(s)}</tspan>`)
       .join("")}</text>`;
   const actor = (x, y, name) => {
     shapes.push(
@@ -23,11 +23,22 @@ function diagram(name, title, height, draw) {
     );
   const line = (pts, rel) => {
     lines.push(
-      `<polyline points="${pts}" fill="none" stroke="${rel ? "#7c3aed" : "#64748b"}" stroke-width="1.6" ${rel ? 'stroke-dasharray="7 5" marker-end="url(#arrow)"' : ""}/>`,
+      `<polyline points="${pts}" fill="none" stroke="${rel ? "#7c3aed" : "#64748b"}" stroke-width="1.6" ${rel ? 'stroke-dasharray="7 5"' : ""}/>`,
     );
   };
   const relation = (pts, x, y, type) => {
     line(pts, true);
+    const points = pts.split(" ").map((p) => p.split(",").map(Number));
+    const [ex, ey] = points.at(-1);
+    const [px, py] = points.at(-2);
+    const angle = Math.atan2(ey - py, ex - px);
+    const bx = ex - 13 * Math.cos(angle),
+      by = ey - 13 * Math.sin(angle);
+    const dx = 6 * Math.sin(angle),
+      dy = 6 * Math.cos(angle);
+    shapes.push(
+      `<path d="M${bx + dx} ${by - dy}L${ex} ${ey}L${bx - dx} ${by + dy}" fill="none" stroke="#7c3aed" stroke-width="2"/>`,
+    );
     shapes.push(
       `<rect x="${x - 65}" y="${y - 19}" width="130" height="27" fill="#f8fafc"/>` +
         label(x, y, `«${type}»`, 17),
