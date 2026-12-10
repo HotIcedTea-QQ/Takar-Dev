@@ -260,7 +260,7 @@ sequenceDiagram
     opt Dosen menyusun tindak lanjut setelah meninjau hasil
         D->>UI: Pilih alternatif atau tulis rencana sendiri
         activate UI
-        Note over D,UI: Pilihan disimpan saat dipilih; teks yang diedit disimpan lewat tombol Simpan tindak lanjut
+        Note over D,UI: Pilihan disimpan saat dipilih. Teks yang diedit disimpan lewat tombol Simpan tindak lanjut
         UI->>API: Simpan pilihan dan teks rencana dengan versi
         activate API
         API->>DB: Validasi versi dan simpan rencana
@@ -419,4 +419,3 @@ Pengujian menggunakan database terisolasi dan penyedia AI tiruan. Cakupan melipu
 - Pengaturan ukuran huruf tersimpan pada browser/perangkat. Data aplikasi lokal belum disinkronkan ke cloud. Demo Vercel memiliki database cloud terpisah.
 
 Dokumentasi lanjutan: [model data](docs/data-model.md) · [Google SSO](docs/google-sso.md) · [persiapan Vercel](docs/deployment.md).
-
