@@ -1,4 +1,3 @@
-const { PDFParse } = require("pdf-parse");
 const { checkPdf } = require("./storage.cjs");
 const clean = (s) => s.replace(/\s+/g, " ").trim();
 function extractFields(source) {
@@ -47,6 +46,7 @@ function extractFields(source) {
   };
 }
 async function inspectRps(base64) {
+  const { PDFParse } = require("pdf-parse");
   const bytes = checkPdf(base64);
   let parser;
   try {

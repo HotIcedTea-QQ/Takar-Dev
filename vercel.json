@@ -7,7 +7,7 @@
   "functions": {
     "api/index.js": {
       "maxDuration": 120,
-      "includeFiles": "node_modules/pdf*/**"
+      "includeFiles": "node_modules/{pdf*,@napi-rs}/**"
     }
   },
   "rewrites": [
@@ -28,4 +28,3 @@
     }
   ]
 }
-
